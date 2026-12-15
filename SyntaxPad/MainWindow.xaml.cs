@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -202,7 +203,7 @@ public partial class MainWindow : Window
         var presets = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 6) };
         foreach (var (name, text) in new[] { ("Linear", ""), ("Sanft", "0.5:0.3"), ("Aggressiv", "0.3:0.5") })
         {
-            var b = new Button { Content = name, Style = (Style)FindResource("Ghost"), Padding = new Thickness(10, 5) };
+            var b = new Button { Content = name, Style = (Style)FindResource("Ghost"), Padding = new Thickness(10, 5, 10, 5) };
             b.Click += (_, _) => { s.Curve = StickMath.ParsePoints(text)!; curveBox.Text = text; Redraw(); };
             presets.Children.Add(b);
         }
@@ -240,7 +241,7 @@ public partial class MainWindow : Window
         var tb = new TextBox
         {
             Text = StickMath.FormatPoints(initial), Background = Res("Panel"), Foreground = Res("Fg"), CaretBrush = Res("Fg"),
-            BorderBrush = Res("Dim"), Padding = new Thickness(6, 4),
+            BorderBrush = Res("Dim"), Padding = new Thickness(6, 4, 6, 4),
             ToolTip = "Punkte als x:y, durch Leerzeichen getrennt, Werte 0 bis 1, max. 10. Beispiel: 0.3:0.1 0.7:0.5",
         };
         Grid.SetColumn(tb, 1);
