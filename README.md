@@ -3,7 +3,7 @@
 Ein Programm allein kann die Rate nicht ändern: Sie wird vom USB-Treiber vorgegeben.
 Der Umweg ist der Filtertreiber **HidUsbF** (https://github.com/LordOfMice/hidusbf).
 
-## Automatisch
+## Automatisch (Fenster mit „Controller neu suchen“, „Messen“ und „Treiber installieren“)
 `python measure_poll.py` misst und bietet bei unter 1000 Hz an, HidUsbF zu laden und SETUP.EXE zu starten.
 Die letzten Klicks (Install Service, Filter On Device, 1000 Hz, Restart) bleiben von Hand, danach misst das Skript erneut.
 

@@ -18,7 +18,8 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install hidapi pyinstaller
       - run: python measure_poll.py --selftest
-      - run: pyinstaller --onefile --name ControllerPollrate measure_poll.py
+      - run: python measure_poll.py --smoke
+      - run: pyinstaller --onefile --windowed --name ControllerPollrate measure_poll.py
       - uses: actions/upload-artifact@v4
         with:
           name: ControllerPollrate
