@@ -27,3 +27,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/ControllerPollrate.exe
+      - name: EXE nach Discord senden
+        shell: bash
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          [ -n "$WEBHOOK" ] || { echo "DISCORD_WEBHOOK_URL nicht gesetzt, übersprungen"; exit 0; }
+          RUN="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          # shortcut: Discord-Webhooks lehnen große Dateien ab, dann nur der Link
+          curl -sf --form-string "content=Neue ControllerPollrate.exe ($RUN)" -F "file=@dist/ControllerPollrate.exe" "$WEBHOOK" \
+            || curl -sf --form-string "content=Build fertig, EXE zu groß für Discord: $RUN" "$WEBHOOK"
