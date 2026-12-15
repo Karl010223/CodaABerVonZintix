@@ -27,4 +27,9 @@ public class Profile
     public bool ForceCircular { get; set; }
     public float AdsThreshold { get; set; } = 0.5f;
     public int PollHz { get; set; } = 1000;
+    /// <summary>Echte Taste (Xbox-Name) -> Ziel: Taste, "None" oder "Key:Name". Fehlt ein Eintrag, bleibt die Taste unverändert.</summary>
+    public Dictionary<string, string> Remap { get; set; } = new();
+    public TriggerZone LeftTrigger { get; set; } = new();
+    public TriggerZone RightTrigger { get; set; } = new();
+    public List<Macro> Macros { get; set; } = new();
 }

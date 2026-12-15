@@ -18,6 +18,8 @@
         </StackPanel>
         <ToggleButton x:Name="NavPageStart" Tag="PageStart" Content="Steuerung" Style="{StaticResource Nav}" Click="Nav_Click"/>
         <ToggleButton x:Name="NavPageSticks" Tag="PageSticks" Content="Sticks" Style="{StaticResource Nav}" Click="Nav_Click"/>
+        <ToggleButton x:Name="NavPageMap" Tag="PageMap" Content="Belegung" Style="{StaticResource Nav}" Click="Nav_Click"/>
+        <ToggleButton x:Name="NavPageMacro" Tag="PageMacro" Content="Makros" Style="{StaticResource Nav}" Click="Nav_Click"/>
         <ToggleButton x:Name="NavPagePoll" Tag="PagePoll" Content="Abfragerate" Style="{StaticResource Nav}" Click="Nav_Click"/>
         <ToggleButton x:Name="NavPageSystem" Tag="PageSystem" Content="System" Style="{StaticResource Nav}" Click="Nav_Click"/>
       </StackPanel>
@@ -68,6 +70,61 @@
           </StackPanel>
         </StackPanel>
       </ScrollViewer>
+
+      <!-- Belegung -->
+      <ScrollViewer x:Name="PageMap" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+          <TextBlock Text="Belegung" FontSize="24" FontWeight="Bold" Margin="0,0,0,6"/>
+          <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Dim}" Margin="0,0,0,12"
+                     Text="Namen wie bei Xbox: Kreuz = A, Kreis = B, Quadrat = X, Dreieck = Y, L1/R1 = LB/RB, Share = Back, Options = Start. Ziel leer lassen = unverändert. Mögliche Ziele: eine Taste (z. B. B), None oder Key:Name (z. B. Key:F, Key:Space)."/>
+          <StackPanel x:Name="MapHost"/>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Makros -->
+      <Grid x:Name="PageMacro" Visibility="Collapsed">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <TextBlock Text="Makros" FontSize="24" FontWeight="Bold"/>
+        <Grid Grid.Row="1" Margin="0,12,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="190"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel>
+            <ListBox x:Name="MacroList" Height="280" Background="{StaticResource Card}" Foreground="{StaticResource Fg}"
+                     BorderThickness="0" SelectionChanged="MacroList_Changed"/>
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+              <Button Content="Neu" Style="{StaticResource Ghost}" Click="MacroNew_Click"/>
+              <Button Content="Löschen" Style="{StaticResource Ghost}" Click="MacroDelete_Click"/>
+            </StackPanel>
+          </StackPanel>
+          <Border Grid.Column="1" Background="{StaticResource Card}" CornerRadius="12" Padding="16" Margin="14,0,0,0">
+            <StackPanel>
+              <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <TextBlock Text="Name" VerticalAlignment="Center"/>
+                <TextBox x:Name="MacroName" Grid.Column="1" Padding="6,4,6,4"/>
+              </Grid>
+              <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <TextBlock Text="Auslöser-Taste" VerticalAlignment="Center"/>
+                <TextBox x:Name="MacroTrigger" Grid.Column="1" Padding="6,4,6,4" ToolTip="z. B. RB, L3, Back"/>
+              </Grid>
+              <CheckBox x:Name="MacroBlock" Content="Auslöser-Taste nicht an das Spiel weitergeben" IsChecked="True"
+                        Foreground="{StaticResource Fg}" Margin="0,0,0,8"/>
+              <TextBox x:Name="MacroScript" Height="140" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                       FontFamily="Consolas" Padding="6,4,6,4"/>
+              <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Dim}" Margin="0,8,0,8"
+                         Text="Eine Zeile pro Schritt: Button Y 40 (Taste halten, Millisekunden) · Key F 40 · Mouse Left 40 · Wait 30. Das Makro läuft einmal pro Tastendruck. Es kann keine Sticks bewegen."/>
+              <TextBlock x:Name="MacroStatus" TextWrapping="Wrap" Margin="0,0,0,8"/>
+              <Button Content="Übernehmen" Style="{StaticResource Btn}" HorizontalAlignment="Left" Click="MacroApply_Click"/>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Grid>
 
       <!-- Abfragerate -->
       <StackPanel x:Name="PagePoll" Visibility="Collapsed">

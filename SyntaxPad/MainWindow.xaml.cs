@@ -13,7 +13,7 @@ namespace SyntaxPad;
 
 public partial class MainWindow : Window
 {
-    static readonly string[] Pages = { "PageStart", "PageSticks", "PagePoll", "PageSystem" };
+    static readonly string[] Pages = { "PageStart", "PageSticks", "PageMap", "PageMacro", "PagePoll", "PageSystem" };
     static readonly int[] HzChoices = { 250, 500, 1000, 2000, 4000, 8000 };
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
@@ -32,6 +32,8 @@ public partial class MainWindow : Window
         (rawL, outL) = MakeDots(DotsL);
         (rawR, outR) = MakeDots(DotsR);
         BuildSticks();
+        BuildMap();
+        RefreshMacros();
         BuildHz();
         ShowPage("PageStart");
         Loaded += (_, _) => { UpdateViGEm(); Scan(); };
@@ -282,10 +284,138 @@ public partial class MainWindow : Window
         {
             var p = JsonSerializer.Deserialize<Profile>(File.ReadAllText(d.FileName)) ?? throw new InvalidDataException("Leere Datei");
             profile = p; engine.Profile = p; engine.PollHz = p.PollHz;
-            BuildSticks(); BuildHz();
+            BuildSticks(); BuildMap(); RefreshMacros(); BuildHz();
             SetStatus("Profil geladen: " + p.Name);
         }
         catch (Exception ex) { SetStatus("Profil konnte nicht geladen werden: " + ex.Message, true); }
+    }
+
+
+    // ---------- Belegung ----------
+
+    static bool ValidTarget(string t) =>
+        t.Equals("None", StringComparison.OrdinalIgnoreCase) || Buttons.Bit(t) != 0
+        || (t.StartsWith("Key:", StringComparison.OrdinalIgnoreCase) && Injector.IsKey(t[4..]));
+
+    TextBox TargetBox(string text, Func<string, bool> valid, Action<string> set)
+    {
+        var tb = new TextBox
+        {
+            Text = text, Background = Res("Panel"), Foreground = Res("Fg"), CaretBrush = Res("Fg"),
+            BorderBrush = Res("Dim"), Padding = new Thickness(6, 4, 6, 4),
+        };
+        tb.LostFocus += (_, _) =>
+        {
+            var t = tb.Text.Trim();
+            if (t.Length > 0 && !valid(t)) { tb.BorderBrush = Res("Bad"); return; }
+            tb.BorderBrush = Res("Dim");
+            set(t);
+        };
+        return tb;
+    }
+
+    void BuildMap()
+    {
+        MapHost.Children.Clear();
+        var card = NewCard();
+        var sp = (StackPanel)card.Child;
+        sp.Children.Add(new TextBlock { Text = "Tasten umbelegen", FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
+        foreach (var (name, _) in Buttons.All)
+        {
+            var row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+            row.ColumnDefinitions.Add(new ColumnDefinition());
+            profile.Remap.TryGetValue(name, out var cur);
+            var tb = TargetBox(cur ?? "", ValidTarget, t => { if (t.Length == 0) profile.Remap.Remove(name); else profile.Remap[name] = t; });
+            Grid.SetColumn(tb, 1);
+            row.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(tb);
+            sp.Children.Add(row);
+        }
+        MapHost.Children.Add(card);
+        AddZone("Trigger-Zonen links (L2)", profile.LeftTrigger);
+        AddZone("Trigger-Zonen rechts (R2)", profile.RightTrigger);
+    }
+
+    void AddZone(string title, TriggerZone z)
+    {
+        var card = NewCard();
+        var sp = (StackPanel)card.Child;
+        sp.Children.Add(new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
+        var on = new CheckBox { Content = "Aktiv (Trigger in leichte und tiefe Zone teilen)", IsChecked = z.Enabled, Foreground = Res("Fg"), Margin = new Thickness(0, 0, 0, 6) };
+        on.Click += (_, _) => z.Enabled = on.IsChecked == true;
+        sp.Children.Add(on);
+        AddSlider(sp, "Grenze", 0.05, 0.95, z.Boundary, v => z.Boundary = (float)v);
+        AddZoneRow(sp, "Leichte Zone", z.Light);
+        AddZoneRow(sp, "Tiefe Zone", z.Deep);
+        MapHost.Children.Add(card);
+    }
+
+    void AddZoneRow(Panel p, string label, ZoneAction a)
+    {
+        var row = new Grid { Margin = new Thickness(0, 4, 0, 2) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
+        row.ColumnDefinitions.Add(new ColumnDefinition());
+        var mode = new ComboBox { ItemsSource = Enum.GetValues<ZoneMode>(), SelectedItem = a.Mode, Margin = new Thickness(0, 0, 8, 0) };
+        mode.SelectionChanged += (_, _) => { if (mode.SelectedItem is ZoneMode m) a.Mode = m; };
+        var target = TargetBox(a.Target, t => Buttons.Bit(t) != 0 || Injector.IsKey(t), t => a.Target = t);
+        target.ToolTip = "Bei Button: Taste (z. B. A). Bei Key: Taste (z. B. F).";
+        Grid.SetColumn(mode, 1); Grid.SetColumn(target, 2);
+        row.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(mode); row.Children.Add(target);
+        p.Children.Add(row);
+    }
+
+    // ---------- Makros ----------
+
+    void RefreshMacros(int select = -1)
+    {
+        MacroList.ItemsSource = profile.Macros.Select(m => m.Name).ToList();
+        MacroList.SelectedIndex = select >= 0 && select < profile.Macros.Count ? select : (profile.Macros.Count > 0 ? 0 : -1);
+        if (profile.Macros.Count == 0) { MacroName.Text = MacroTrigger.Text = MacroScript.Text = ""; MacroStatus.Text = ""; }
+    }
+
+    void MacroList_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        int i = MacroList.SelectedIndex;
+        if (i < 0 || i >= profile.Macros.Count) return;
+        var m = profile.Macros[i];
+        MacroName.Text = m.Name; MacroTrigger.Text = m.Trigger; MacroBlock.IsChecked = m.BlockTrigger; MacroScript.Text = m.Script;
+        MacroStatus.Text = "";
+    }
+
+    void MacroNew_Click(object sender, RoutedEventArgs e)
+    {
+        profile.Macros.Add(new Macro { Name = "Makro " + (profile.Macros.Count + 1) });
+        RefreshMacros(profile.Macros.Count - 1);
+    }
+
+    void MacroDelete_Click(object sender, RoutedEventArgs e)
+    {
+        int i = MacroList.SelectedIndex;
+        if (i < 0) return;
+        profile.Macros.RemoveAt(i);
+        RefreshMacros(Math.Min(i, profile.Macros.Count - 1));
+    }
+
+    void MacroApply_Click(object sender, RoutedEventArgs e)
+    {
+        int i = MacroList.SelectedIndex;
+        if (i < 0) { MacroStatus.Text = "Erst „Neu“ klicken."; MacroStatus.Foreground = Res("Bad"); return; }
+        string? error = null;
+        var trigger = MacroTrigger.Text.Trim();
+        var parsed = MacroParser.Parse(MacroScript.Text);
+        if (Buttons.Bit(trigger) == 0) error = "Auslöser-Taste unbekannt. Erlaubt: " + string.Join(", ", Buttons.All.Select(b => b.Name));
+        else if (parsed.Error != null) error = parsed.Error;
+        else if (parsed.Steps!.FirstOrDefault(s => s.Kind == StepKind.Key && !Injector.IsKey(s.Target)) is { } bad) error = $"Unbekannte Taste „{bad.Target}“ (WPF-Tastenname, z. B. F, Space, LeftShift).";
+        if (error != null) { MacroStatus.Text = error; MacroStatus.Foreground = Res("Bad"); return; }
+
+        var m = profile.Macros[i];
+        m.Name = MacroName.Text.Trim().Length > 0 ? MacroName.Text.Trim() : m.Name;
+        m.Trigger = trigger; m.BlockTrigger = MacroBlock.IsChecked == true; m.Script = MacroScript.Text;
+        MacroStatus.Text = $"Übernommen: {m.Steps.Count} Schritte."; MacroStatus.Foreground = Res("Good");
+        RefreshMacros(i);
     }
 
     // ---------- Abfragerate ----------

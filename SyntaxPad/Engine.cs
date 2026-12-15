@@ -25,6 +25,10 @@ public sealed class Engine : IDisposable
     Thread? thread;
     volatile bool stop;
     Out last;
+    ushort prevButtons;
+    int macroBits;
+    readonly HashSet<string> held = new(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<Macro> running = new();
     long lastIn, inCount, outCount, maxGapTicks, lastSnap = Stopwatch.GetTimestamp();
 
     public Profile Profile { get; set; } = new();
@@ -53,7 +57,7 @@ public sealed class Engine : IDisposable
         pad = client.CreateXbox360Controller();
         pad.AutoSubmitReport = false;
         pad.Connect();
-        stop = false; last = default; lastIn = 0; Source = src;
+        stop = false; last = default; lastIn = 0; prevButtons = 0; macroBits = 0; Source = src;
         thread = new Thread(Run) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "SyntaxPad" };
         thread.Start();
     }
@@ -80,6 +84,8 @@ public sealed class Engine : IDisposable
         finally
         {
             timeEndPeriod(1);
+            foreach (var k in held) Injector.SendKey(k, false); // nichts hängen lassen
+            held.Clear();
             try { pad?.Disconnect(); } catch { /* Bus schon weg */ }
             stream?.Dispose(); stream = null; pad = null;
         }
@@ -138,7 +144,28 @@ public sealed class Engine : IDisposable
         RawLx = r.Lx; RawLy = r.Ly; RawRx = r.Rx; RawRy = r.Ry;
         OutLx = lx; OutLy = ly; OutRx = rx; OutRy = ry;
 
-        var o = new Out(r.Buttons, r.Lt, r.Rt, S(lx), S(ly), S(rx), S(ry));
+        // Makros starten bei frischem Tastendruck; die Auslöser-Taste wird (optional) nicht durchgereicht.
+        ushort rising = (ushort)(r.Buttons & ~prevButtons), block = 0;
+        prevButtons = r.Buttons;
+        foreach (var m in p.Macros)
+        {
+            ushort bit = Buttons.Bit(m.Trigger);
+            if (bit == 0 || m.Steps.Count == 0) continue;
+            if (m.BlockTrigger) block |= bit;
+            if ((rising & bit) != 0) StartMacro(m);
+        }
+
+        var mapped = Remap.Apply(r.Buttons, p.Remap, block);
+        var keys = mapped.Keys;
+        ushort buttons = mapped.Buttons;
+        var (lt, tl) = TriggerMath.Apply(r.Lt, p.LeftTrigger);
+        var (rt, tr) = TriggerMath.Apply(r.Rt, p.RightTrigger);
+        buttons = AddTarget(tl, buttons, keys);
+        buttons = AddTarget(tr, buttons, keys);
+        buttons |= (ushort)macroBits;
+        SyncKeys(keys);
+
+        var o = new Out(buttons, lt, rt, S(lx), S(ly), S(rx), S(ry));
         if (o == last) return; // nur senden, wenn sich etwas ändert
         last = o;
 
@@ -152,6 +179,51 @@ public sealed class Engine : IDisposable
         g.SetButtonsFull(o.B);
         g.SubmitReport();
         Interlocked.Increment(ref outCount);
+    }
+
+
+    static ushort AddTarget(string? target, ushort buttons, HashSet<string> keys)
+    {
+        if (target == null) return buttons;
+        if (target.StartsWith("Key:", StringComparison.OrdinalIgnoreCase)) keys.Add(target[4..]);
+        else buttons |= Buttons.Bit(target);
+        return buttons;
+    }
+
+    void SyncKeys(HashSet<string> now)
+    {
+        foreach (var k in now) if (held.Add(k)) Injector.SendKey(k, true);
+        foreach (var k in held.Where(k => !now.Contains(k)).ToList()) { held.Remove(k); Injector.SendKey(k, false); }
+    }
+
+    void StartMacro(Macro m)
+    {
+        lock (running) if (!running.Add(m)) return; // läuft schon
+        Task.Run(() =>
+        {
+            try { foreach (var step in m.Steps) { if (stop) break; RunStep(step); } }
+            finally { lock (running) running.Remove(m); }
+        });
+    }
+
+    void RunStep(MacroStep s)
+    {
+        switch (s.Kind)
+        {
+            case StepKind.Button:
+                int bit = Buttons.Bit(s.Target);
+                Interlocked.Or(ref macroBits, bit); Thread.Sleep(s.Ms); Interlocked.And(ref macroBits, ~bit);
+                break;
+            case StepKind.Key:
+                Injector.SendKey(s.Target, true); Thread.Sleep(s.Ms); Injector.SendKey(s.Target, false);
+                break;
+            case StepKind.Mouse:
+                Injector.Mouse(s.Target, true); Thread.Sleep(s.Ms); Injector.Mouse(s.Target, false);
+                break;
+            default:
+                Thread.Sleep(s.Ms);
+                break;
+        }
     }
 
     /// <summary>Raten seit dem letzten Aufruf.</summary>
