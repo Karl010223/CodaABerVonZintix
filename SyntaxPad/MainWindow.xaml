@@ -1,0 +1,120 @@
+<Window x:Class="SyntaxPad.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Syntax" Width="980" Height="700" MinWidth="860" MinHeight="620"
+        Background="{StaticResource Bg}" WindowStartupLocation="CenterScreen"
+        Icon="Assets/app.ico" FontFamily="Segoe UI">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="210"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <Border Background="{StaticResource Panel}">
+      <StackPanel Margin="16">
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,24">
+          <Image Source="Assets/logo.png" Width="36" Height="36" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <TextBlock Text="Syntax" FontSize="20" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
+        <ToggleButton x:Name="NavPageStart" Tag="PageStart" Content="Steuerung" Style="{StaticResource Nav}" Click="Nav_Click"/>
+        <ToggleButton x:Name="NavPageSticks" Tag="PageSticks" Content="Sticks" Style="{StaticResource Nav}" Click="Nav_Click"/>
+        <ToggleButton x:Name="NavPagePoll" Tag="PagePoll" Content="Abfragerate" Style="{StaticResource Nav}" Click="Nav_Click"/>
+        <ToggleButton x:Name="NavPageSystem" Tag="PageSystem" Content="System" Style="{StaticResource Nav}" Click="Nav_Click"/>
+      </StackPanel>
+    </Border>
+
+    <Grid Grid.Column="1" Margin="28">
+      <!-- Steuerung -->
+      <StackPanel x:Name="PageStart">
+        <TextBlock Text="Steuerung" FontSize="24" FontWeight="Bold"/>
+        <TextBlock x:Name="StatusText" Margin="0,6,0,14" Foreground="{StaticResource Dim}" TextWrapping="Wrap"/>
+        <Border Background="{StaticResource Card}" CornerRadius="12" Padding="16">
+          <StackPanel>
+            <TextBlock Text="Controller" Foreground="{StaticResource Dim}"/>
+            <ListBox x:Name="SourceList" Height="84" Margin="0,6,0,12" Background="Transparent"
+                     Foreground="{StaticResource Fg}" BorderThickness="0"/>
+            <StackPanel Orientation="Horizontal">
+              <Button x:Name="ScanBtn" Content="Controller neu suchen" Style="{StaticResource Ghost}" Click="Scan_Click"/>
+              <Button x:Name="StartBtn" Content="Start" Style="{StaticResource Btn}" Click="Start_Click"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Background="{StaticResource Card}" CornerRadius="12" Padding="16" Margin="0,14,0,0">
+          <UniformGrid Columns="3">
+            <StackPanel><TextBlock x:Name="InHzText" Text="–" FontSize="26" FontWeight="Bold"/><TextBlock Text="Eingang (Hz)" Foreground="{StaticResource Dim}"/></StackPanel>
+            <StackPanel><TextBlock x:Name="OutHzText" Text="–" FontSize="26" FontWeight="Bold"/><TextBlock Text="Gesendet (Hz)" Foreground="{StaticResource Dim}"/></StackPanel>
+            <StackPanel><TextBlock x:Name="GapText" Text="–" FontSize="26" FontWeight="Bold"/><TextBlock Text="Größte Lücke (ms)" Foreground="{StaticResource Dim}"/></StackPanel>
+          </UniformGrid>
+        </Border>
+        <Border Background="{StaticResource Card}" CornerRadius="12" Padding="16" Margin="0,14,0,0">
+          <StackPanel>
+            <TextBlock Text="Live (grau: Eingang, blau: Ausgabe)" Foreground="{StaticResource Dim}" Margin="0,0,0,8"/>
+            <StackPanel Orientation="Horizontal">
+              <Canvas x:Name="DotsL" Width="120" Height="120" Margin="0,0,24,0"/>
+              <Canvas x:Name="DotsR" Width="120" Height="120"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- Sticks -->
+      <ScrollViewer x:Name="PageSticks" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+          <TextBlock Text="Sticks" FontSize="24" FontWeight="Bold" Margin="0,0,0,12"/>
+          <StackPanel x:Name="SticksHost"/>
+          <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+            <Button Content="Profil speichern" Style="{StaticResource Ghost}" Click="SaveProfile_Click"/>
+            <Button Content="Profil laden" Style="{StaticResource Ghost}" Click="LoadProfile_Click"/>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Abfragerate -->
+      <StackPanel x:Name="PagePoll" Visibility="Collapsed">
+        <TextBlock Text="Abfragerate" FontSize="24" FontWeight="Bold"/>
+        <Border Background="{StaticResource Card}" CornerRadius="12" Padding="16" Margin="0,14,0,0">
+          <StackPanel>
+            <TextBlock Text="Aktuelle Eingangsrate" Foreground="{StaticResource Dim}"/>
+            <TextBlock x:Name="PollBig" Text="–" FontSize="40" FontWeight="Bold"/>
+            <TextBlock x:Name="PollHint" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+          </StackPanel>
+        </Border>
+        <Border Background="{StaticResource Card}" CornerRadius="12" Padding="16" Margin="0,14,0,0">
+          <StackPanel>
+            <TextBlock Text="Xbox-Controller: Abfragerate wählen" FontWeight="SemiBold"/>
+            <TextBlock Text="Syntax fragt den Controller in dieser Frequenz ab." Foreground="{StaticResource Dim}" Margin="0,2,0,10"/>
+            <WrapPanel x:Name="HzHost"/>
+          </StackPanel>
+        </Border>
+        <Border Background="{StaticResource Card}" CornerRadius="12" Padding="16" Margin="0,14,0,0">
+          <StackPanel>
+            <TextBlock Text="PlayStation-Controller per USB: 1000 Hz" FontWeight="SemiBold"/>
+            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Dim}" Margin="0,2,0,10"
+                       Text="Hier bestimmt der Windows-Treiber die Rate, nicht Syntax. Der Knopf lädt den Filtertreiber HidUsbF und öffnet sein Setup. Danach siehst du oben live, was ankommt."/>
+            <Button Content="Treiber für 1000 Hz einrichten" Style="{StaticResource Btn}" HorizontalAlignment="Left" Click="Driver_Click"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- System -->
+      <StackPanel x:Name="PageSystem" Visibility="Collapsed">
+        <TextBlock Text="System" FontSize="24" FontWeight="Bold"/>
+        <Border Background="{StaticResource Card}" CornerRadius="12" Padding="16" Margin="0,14,0,0">
+          <StackPanel>
+            <TextBlock Text="ViGEmBus (virtueller Controller)" FontWeight="SemiBold"/>
+            <TextBlock x:Name="ViGEmText" Margin="0,2,0,10"/>
+            <Button Content="ViGEmBus herunterladen" Style="{StaticResource Ghost}" HorizontalAlignment="Left" Click="OpenViGEm_Click"/>
+          </StackPanel>
+        </Border>
+        <Border Background="{StaticResource Card}" CornerRadius="12" Padding="16" Margin="0,14,0,0">
+          <StackPanel>
+            <TextBlock Text="HidHide (echten Controller verstecken)" FontWeight="SemiBold"/>
+            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Dim}" Margin="0,2,0,10"
+                       Text="Ohne HidHide sieht ein Spiel sowohl den echten als auch den virtuellen Controller. Mit HidHide blendest du den echten aus und erlaubst nur Syntax den Zugriff."/>
+            <Button Content="HidHide herunterladen" Style="{StaticResource Ghost}" HorizontalAlignment="Left" Click="OpenHidHide_Click"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Window>

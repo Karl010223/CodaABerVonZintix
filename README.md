@@ -1,25 +1,15 @@
-# Controller auf 1000 Hz (PS4/PS5 per USB, Windows)
+# Syntax
 
-Ein Programm allein kann die Rate nicht ändern: Sie wird vom USB-Treiber vorgegeben.
-Der Umweg ist der Filtertreiber **HidUsbF** (https://github.com/LordOfMice/hidusbf).
+Windows-Controller-Tool: liest einen PS4/PS5- oder Xbox-Controller, formt die Sticks (Deadzone, Anti-Deadzone,
+Maxzone, Kurven, ADS-Kurve, Force circular) und gibt einen virtuellen Xbox-360-Controller aus.
+Mit Live-Anzeige der Abfragerate, wählbarer Xbox-Abfragerate (250 bis 8000 Hz) und Treiber-Hilfe für 1000 Hz bei PlayStation-Controllern.
 
-## Automatisch (Fenster mit „Controller neu suchen“, „Messen“ und „Treiber installieren“)
-`python measure_poll.py` misst und bietet bei unter 1000 Hz an, HidUsbF zu laden und SETUP.EXE zu starten.
-Die letzten Klicks (Install Service, Filter On Device, 1000 Hz, Restart) bleiben von Hand, danach misst das Skript erneut.
+## Voraussetzungen
+- Windows 10/11 64-bit
+- ViGEmBus (Reiter „System“ > Download)
+- Optional HidHide, damit Spiele nur den virtuellen Controller sehen
+- PlayStation-Controller per USB-Kabel (Bluetooth wird nicht unterstützt)
 
-## Schritte von Hand
-1. Controller per Kabel anschließen. Steam, DS4Windows und andere Controller-Tools beenden.
-2. `pip install hidapi`, dann `python measure_poll.py` ausführen und den Ausgangswert notieren.
-   (DS4 und DualSense liefern per USB normalerweise etwa 250 Hz.)
-3. HidUsbF von GitHub laden, entpacken, `SETUP.EXE` als Administrator starten.
-4. **Install Service** klicken, beim Controller-Eintrag **Filter On Device** anhaken,
-   Rate **1000 Hz** wählen, **Restart** klicken.
-5. Kabel kurz ab- und wieder anstecken, dann `python measure_poll.py` erneut ausführen.
-
-## Hinweise
-- Unter Windows 10/11 muss für die gepatchten Treiber evtl. *Speicher-Integrität* abgeschaltet werden
-  (Windows-Sicherheit > Gerätesicherheit > Kernisolierung). Das senkt die Sicherheit; danach wieder
-  einschalten, falls du die Option nicht brauchst.
-- Hängt der Controller weiter bei 250 Hz, begrenzt ihn die Firmware. Dann hilft nichts.
-- Rückgängig: in SETUP.EXE **Filter On Device** abwählen und **Restart** klicken.
-- Per Bluetooth funktioniert das nicht.
+## Bauen
+GitHub Actions baut `SyntaxPad.exe` bei jedem Push auf `main` (Artifacts) und bei Tags `v*` als Release.
+Secret `DISCORD_WEBHOOK_URL` setzen, dann wird die EXE (oder bei Überlänge der Link) in Discord gepostet.

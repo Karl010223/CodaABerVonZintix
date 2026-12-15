@@ -13,21 +13,19 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-dotnet@v4
         with:
-          python-version: "3.12"
-      - run: python -m pip install hidapi pyinstaller
-      - run: python measure_poll.py --selftest
-      - run: python measure_poll.py --smoke
-      - run: pyinstaller --onefile --windowed --name ControllerPollrate measure_poll.py
+          dotnet-version: 8.0.x
+      - run: dotnet test SyntaxPad.Tests -c Release
+      - run: dotnet publish SyntaxPad -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
       - uses: actions/upload-artifact@v4
         with:
-          name: ControllerPollrate
-          path: dist/ControllerPollrate.exe
+          name: SyntaxPad
+          path: out/SyntaxPad.exe
       - if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/ControllerPollrate.exe
+          files: out/SyntaxPad.exe
       - name: EXE nach Discord senden
         shell: bash
         env:
@@ -36,5 +34,5 @@ jobs:
           [ -n "$WEBHOOK" ] || { echo "DISCORD_WEBHOOK_URL nicht gesetzt, übersprungen"; exit 0; }
           RUN="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           # shortcut: Discord-Webhooks lehnen große Dateien ab, dann nur der Link
-          curl -sf --form-string "content=Neue ControllerPollrate.exe ($RUN)" -F "file=@dist/ControllerPollrate.exe" "$WEBHOOK" \
+          curl -sf --form-string "content=Neue SyntaxPad.exe ($RUN)" -F "file=@out/SyntaxPad.exe" "$WEBHOOK" \
             || curl -sf --form-string "content=Build fertig, EXE zu groß für Discord: $RUN" "$WEBHOOK"
