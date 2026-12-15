@@ -23,6 +23,8 @@ public partial class MainWindow : Window
     List<PadSource> sources = new();
     Ellipse rawL, outL, rawR, outR;
     int tick;
+    System.Windows.Forms.NotifyIcon? tray;
+    bool hintShown;
 
     public MainWindow()
     {
@@ -39,7 +41,37 @@ public partial class MainWindow : Window
         Loaded += (_, _) => { UpdateViGEm(); Scan(); };
         timer.Tick += OnTick;
         timer.Start();
-        Closed += (_, _) => engine.Dispose();
+        BuildTray();
+        Closed += (_, _) => { tray?.Dispose(); engine.Dispose(); };
+    }
+
+    // ---------- Tray: Minimieren versteckt das Fenster, die Eingabe läuft weiter ----------
+
+    void BuildTray()
+    {
+        using var icon = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico")).Stream;
+        var menu = new System.Windows.Forms.ContextMenuStrip();
+        menu.Items.Add("Öffnen", null, (_, _) => RestoreFromTray());
+        menu.Items.Add("Beenden", null, (_, _) => Close());
+        tray = new System.Windows.Forms.NotifyIcon { Icon = new System.Drawing.Icon(icon), Text = "Syntax", Visible = true, ContextMenuStrip = menu };
+        tray.DoubleClick += (_, _) => RestoreFromTray();
+    }
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        if (WindowState != WindowState.Minimized) return;
+        Hide(); // verschwindet aus der Taskleiste
+        timer.Stop(); // Live-Anzeige pausieren, der Controller-Thread läuft weiter
+        if (!hintShown) { hintShown = true; tray?.ShowBalloonTip(2000, "Syntax", "Läuft im Hintergrund. Symbol im Infobereich öffnet das Fenster.", System.Windows.Forms.ToolTipIcon.Info); }
+    }
+
+    void RestoreFromTray()
+    {
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
+        timer.Start();
     }
 
     Brush Res(string key) => (Brush)FindResource(key);
